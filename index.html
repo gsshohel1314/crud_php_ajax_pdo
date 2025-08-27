@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CRUD - PHP + AJAX + PDO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // ডেটা লোড করার function
+        function loadUsers() {
+            fetch('list.php', {
+                method: 'GET',
+            })
+            .then(response => response.text())
+            .then(data => {
+                document.getElementById("userTable").innerHTML = data;
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        // নতুন user add করা
+        function addUser(e) {
+            e.preventDefault(); // form submit রোধ করা
+
+            // Clear previous errors
+            document.getElementById("firstnameError").textContent = "";
+            document.getElementById("lastnameError").textContent = "";
+            document.getElementById("emailError").textContent = "";
+
+            let form = document.getElementById("userForm");
+            let formDate = new FormData(form); // form থেকে data auto collect করা
+
+            // AJAX request
+            fetch('create.php', {
+                method: 'POST',
+                body: formDate
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === "success") {
+                    // console.log(data);
+                    alert(data.message);
+                    loadUsers(); // লিস্ট refresh
+                    form.reset(); // form fields খালি করা
+                } else {
+                    // console.log(data.errors.join("\n")); // error গুলো console-এ দেখানো
+
+                    // error array থেকে input-specific errors দেখানো
+                    data.errors.forEach(err => {
+                        if (err.toLowerCase().includes("first name")) {
+                            document.getElementById("firstnameError").textContent = err;
+                        }
+                        if (err.toLowerCase().includes("last name")) {
+                            document.getElementById("lastnameError").textContent = err;
+                        }
+                        if (err.toLowerCase().includes("email")) {
+                            document.getElementById("emailError").textContent = err;
+                        }
+                    });
+                }        
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        // user edit করা
+        function editUser(id) {
+            let url = 'get_user.php?id=' + id;
+            fetch(url, {
+                method: 'GET'
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById("edit_id").value = data.id;
+                document.getElementById("edit_firstname").value = data.firstname;
+                document.getElementById("edit_lastname").value = data.lastname;
+                document.getElementById("edit_email").value = data.email;
+
+                // Bootstrap modal open করা
+                let editModal = new bootstrap.Modal(document.getElementById('editModal'));
+                editModal.show();
+            })
+        }
+
+        function updateUser(e) {
+            e.preventDefault(); // form submit রোধ করা
+
+            // Clear previous errors
+            document.getElementById("editFirstnameError").textContent = "";
+            document.getElementById("editLastnameError").textContent = "";
+            document.getElementById("editEmailError").textContent = "";
+
+            let form = document.getElementById("editForm");
+            let formDate = new FormData(form); // form থেকে data auto collect করা
+
+            // AJAX request
+            fetch('update.php', {
+                method: 'POST',
+                body: formDate
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === "success") {
+                    alert(data.message);
+                    loadUsers(); // লিস্ট refresh
+                    form.reset(); // form fields খালি করা
+                    // Modal close করা
+                    let editModal = bootstrap.Modal.getInstance(document.getElementById('editModal'));
+                    editModal.hide();
+                } else {
+                    // console.log(data.errors.join("\n")); // error গুলো console-এ দেখানো
+
+                    // error array থেকে input-specific errors দেখানো
+                    data.errors.forEach(err => {
+                        if (err.toLowerCase().includes("first name")) {
+                            document.getElementById("editFirstnameError").textContent = err;
+                        }
+                        if (err.toLowerCase().includes("last name")) {
+                            document.getElementById("editLastnameError").textContent = err;
+                        }
+                        if (err.toLowerCase().includes("email")) {
+                            document.getElementById("editEmailError").textContent = err;
+                        }
+                    });
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        // user delete করা
+        function deleteUser(id) {
+            if(confirm("Are you sure you want to delete this user?")) {
+                fetch('delete.php', {
+                    method: 'POST',
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: "id=" + encodeURIComponent(id)
+                })
+                .then(response => response.text())
+                .then(data => {
+                    alert(data);
+                    loadUsers(); // লিস্ট refresh
+                })
+            }
+        }
+
+        window.onload = function() {
+            loadUsers(); // পেজ load হলে লিস্ট দেখাবে
+        }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="p-3 mt-5 mb-5 rounded" style="background-color: #f0f2f5;">
+            <h3 class="text-center">CRUD - PHP + AJAX + PDO</h3>
+
+            <div class="row mt-3">
+                <div class="col-md-4">
+                    <h4 style="padding-left: 12px;">Add New User</h4>
+
+                    <form id="userForm" onsubmit="addUser(event)" class="container mt-3">
+                        <div class="mb-3 row align-items-center">
+                            <div class="col-md-10">
+                                <input type="text" class="form-control" id="firstname" name="firstname" placeholder="First Name">
+                            </div>
+                            <div class="col-md-10">
+                                <span style="font-size: 0.8rem;" class="text-danger fw-bold" id="firstnameError"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 row align-items-center">
+                            <div class="col-md-10">
+                                <input type="text" class="form-control" id="lastname" name="lastname" placeholder="Last Name">
+                            </div>
+                            <div class="col-md-10">
+                                <span style="font-size: 0.8rem;" class="text-danger fw-bold" id="lastnameError"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 row align-items-center">
+                            <div class="col-md-10">
+                                <input type="email" class="form-control" id="email" name="email" placeholder="Email">
+                            </div>
+                            <div class="col-md-10">
+                                <span style="font-size: 0.8rem;" class="text-danger fw-bold" id="emailError"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 row">
+                            <div class="col-md-10">
+                                <button type="submit" class="btn btn-secondary">Add User</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="col-md-8">
+                    <h4>User List</h4>
+
+                    <div id="userTable"></div>
+                </div>
+            </div>
+
+            <!-- Edit User Modal -->
+            <div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Edit User</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="editForm" onsubmit="updateUser(event)">
+                                <input type="hidden" id="edit_id" name="id">
+
+                                <div class="mb-3">
+                                    <input type="text" class="form-control" id="edit_firstname" name="firstname" placeholder="First Name">
+                                    <span style="font-size: 0.8rem;" class="text-danger fw-bold" id="editFirstnameError"></span>
+                                </div>
+                                <div class="mb-3">
+                                    <input type="text" class="form-control" id="edit_lastname" name="lastname" placeholder="Last Name">
+                                    <span style="font-size: 0.8rem;" class="text-danger fw-bold" id="editLastnameError"></span>
+                                </div>
+                                <div class="mb-3">
+                                    <input type="text" class="form-control" id="edit_email" name="email" placeholder="Email">
+                                     <span style="font-size: 0.8rem;" class="text-danger fw-bold" id="editEmailError"></span>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">Update User</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+</html>
